@@ -263,7 +263,7 @@ function startLevel(i) {
   clearInterval(timer);
   G.t0 = Date.now(); G.base = G.left;
   timer = setInterval(tick, 250);
-  if (!store.vioAyuda) { store.vioAyuda = true; save(); openOverlay("oAyuda"); }
+  if (!store.vioAyuda) { store.vioAyuda = true; save(); pause(true); openOverlay("oAyuda"); }
 }
 function tick() {
   if (!G || G.done || G.paused) return;
@@ -468,7 +468,7 @@ document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", 
 $("bJugar").onclick = () => { const next = NIVELES.findIndex((L, i) => store.mejor[i] === undefined && i < store.abiertas); startLevel(next >= 0 ? next : 0); };
 $("bMoleculas").onclick = goNiveles;
 $("bComo").onclick = () => openOverlay("oAyuda");
-$("bAyudaOk").onclick = () => { $("oAyuda").classList.remove("on"); };
+$("bAyudaOk").onclick = () => { $("oAyuda").classList.remove("on"); if (G && G.paused && !G.done) pause(false); };
 $("bDesbloquear").onclick = () => { store.abiertas = NIVELES.length; save(); renderNiveles(); };
 $("bSalir").onclick = goNiveles;
 $("bPausa").onclick = () => { pause(true); openOverlay("oPausa"); };
