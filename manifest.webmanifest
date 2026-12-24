@@ -1,0 +1,29 @@
+{
+ "name": "ENLACE",
+ "short_name": "ENLACE",
+ "description": "Desliza átomos y arma moléculas reales.",
+ "lang": "es-CL",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0A0E1A",
+ "theme_color": "#0A0E1A",
+ "icons": [
+  {
+   "src": "icono-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icono-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icono.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  }
+ ]
+}

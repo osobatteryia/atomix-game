@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>ENLACE</title>
+<meta name="claude:search" content="Juego de puzzle para iPhone en estilo neón oscuro: deslizas átomos redondos con sus enlaces por un tablero con muros hasta armar moléculas reales como agua, metano o etanol antes de que se acabe el tiempo. Tiene 30 moléculas con su nombre, fórmula y un dato. Es un juego de piezas deslizantes de química.">
+<meta name="theme-color" content="#0A0E1A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ENLACE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0E1A;--text:#F2F5FF;--sub:#9AA6C8;--card:#121829;--line:#26314F;--board:#0F1424;--boardline:#2B3A63;--floor:#141B30;--cyan:#3DF5FF;--mag:#FF3D7F}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:'Space Grotesk',system-ui,-apple-system,sans-serif;overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{max-width:520px;margin:0 auto;height:100%;position:relative}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;gap:14px;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 18px)}
+.screen.on{display:flex}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.ibtn{width:44px;height:44px;border-radius:14px;background:var(--card);border:1px solid var(--boardline);display:flex;align-items:center;justify-content:center;padding:0;flex:none}
+.btn{height:52px;border-radius:14px;border:1px solid var(--boardline);background:var(--card);display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;padding:0 16px}
+.btn.pri{background:var(--cyan);color:#04121A;border:none;font-weight:700}
+.btn:active,.ibtn:active{transform:scale(.97)}
+.sub{color:var(--sub)}
+.eyebrow{font-size:12px;color:var(--sub);letter-spacing:.08em}
+h1{margin:0;font-weight:700}
+svg{flex:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stat{display:flex;flex-direction:column;gap:3px}
+.stat span:first-child{font-size:12px;color:var(--sub)}
+.stat b{font-size:22px;line-height:1.1}
+.boardwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.board{position:relative;background:var(--board);border:1px solid var(--boardline);border-radius:22px;touch-action:none}
+.cell{position:absolute;border-radius:10px}
+.floor{background:var(--floor)}
+.wall{background:#24345F;border-radius:8px;box-shadow:inset 0 0 0 1.5px #4D6FBF}
+.atom{position:absolute;left:0;top:0;transition-property:transform;transition-timing-function:cubic-bezier(.3,.7,.4,1)}
+.atom .ball{position:absolute;border-radius:50%;background:var(--board);border:2px solid;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.atom.sel .ball{box-shadow:0 0 0 3px var(--cyan),0 0 18px var(--cyan)!important}
+.atom .bond{position:absolute;border-radius:2px}
+.atom.shake{animation:shake .25s}
+@keyframes shake{0%,100%{margin-left:0}25%{margin-left:-4px}75%{margin-left:4px}}
+.arrow{position:absolute;display:flex;align-items:center;justify-content:center;border:none;background:transparent;padding:0;color:var(--cyan);opacity:.9}
+.overlay{position:absolute;inset:0;background:rgba(5,8,16,.82);display:none;align-items:center;justify-content:center;padding:24px;z-index:20}
+.overlay.on{display:flex}
+.panel{width:100%;max-width:340px;padding:22px;display:flex;flex-direction:column;gap:12px;text-align:center}
+.grid30{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;overflow-y:auto;padding:2px 2px 12px;-webkit-overflow-scrolling:touch}
+.lv{height:96px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.lv.done{border-color:var(--cyan)}
+.lv.now{border:2px solid var(--mag);box-shadow:0 0 18px rgba(255,61,127,.35)}
+.lv.lock{opacity:.5}
+.lv .f{font-size:19px;font-weight:700;line-height:1}
+.lv .n{font-size:10.5px;line-height:1.2;color:var(--sub)}
+.neon{color:var(--cyan);text-shadow:0 0 18px rgba(61,245,255,.6)}
+@media (prefers-reduced-motion: reduce){.atom{transition:none!important}.atom.shake{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- INICIO -->
+<section class="screen on" id="inicio" style="align-items:center;justify-content:center;text-align:center;gap:22px">
+  <div id="logo" aria-hidden="true"></div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <h1 class="neon" style="font-size:44px;letter-spacing:.18em">ENLACE</h1>
+    <span class="sub" style="font-size:15px">Desliza átomos y arma moléculas reales</span>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px">
+    <button class="btn pri" id="bJugar">Jugar</button>
+    <button class="btn" id="bMoleculas">Moléculas</button>
+    <button class="btn" id="bComo">Cómo se juega</button>
+  </div>
+  <span class="sub" id="resumenInicio" style="font-size:13px"></span>
+</section>
+
+<!-- NIVELES -->
+<section class="screen" id="niveles">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="ibtn" aria-label="Volver al inicio" data-go="inicio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <span style="font-size:13px;font-weight:700;letter-spacing:.2em;color:var(--cyan)">ENLACE</span>
+      <h1 style="font-size:24px;line-height:1.1">Moléculas</h1>
+    </div>
+  </div>
+  <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;font-size:13px"><span id="progTxt"></span><span class="sub" id="ptsTxt"></span></div>
+    <div style="height:6px;border-radius:3px;background:#1E2A4A"><div id="progBar" style="width:0;height:6px;border-radius:3px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)"></div></div>
+  </div>
+  <div class="grid30" id="grid30"></div>
+  <button class="btn" id="bDesbloquear" style="flex:none;height:44px;font-size:13px">Desbloquear todas las moléculas</button>
+</section>
+
+<!-- JUEGO -->
+<section class="screen" id="juego">
+  <div class="top">
+    <button class="ibtn" aria-label="Volver a las moléculas" id="bSalir"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0">
+      <span class="eyebrow" id="jNum"></span>
+      <h1 id="jNombre" style="font-size:22px;line-height:1.2;text-align:center"></h1>
+    </div>
+    <button class="ibtn" aria-label="Pausa" id="bPausa"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+  </div>
+  <div style="display:flex;gap:12px;align-items:stretch">
+    <div class="card" style="padding:10px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:96px">
+      <div id="jMeta"></div>
+      <span id="jFormula" style="font-size:15px;font-weight:700;line-height:1"></span>
+    </div>
+    <div class="card" style="flex:1;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-width:0">
+      <div style="display:flex;justify-content:space-between">
+        <div class="stat"><span>Tiempo</span><b id="jTiempo" style="color:var(--cyan)">0:00</b></div>
+        <div class="stat"><span>Movidas</span><b id="jMov">0</b></div>
+        <div class="stat"><span>Puntos</span><b id="jPts">0</b></div>
+      </div>
+      <div id="jLeyenda" style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--sub)"></div>
+    </div>
+  </div>
+  <div class="boardwrap" id="boardwrap"><div class="board" id="board" role="application" aria-label="Tablero"></div></div>
+  <div style="display:flex;gap:12px">
+    <button class="btn" style="flex:1" id="bDeshacer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 010 12"/></svg>Deshacer</button>
+    <button class="btn pri" style="flex:1" id="bReiniciar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>Reiniciar</button>
+  </div>
+</section>
+
+<!-- MOLECULA COMPLETA -->
+<section class="screen" id="completa" style="align-items:center;text-align:center;gap:14px;overflow-y:auto">
+  <span class="eyebrow" id="cNum" style="margin-top:6px"></span>
+  <h1 class="neon" style="font-size:30px;line-height:1.15">¡Molécula completa!</h1>
+  <div id="cMol" style="background:var(--board);border:1px solid var(--boardline);border-radius:26px;padding:18px;box-shadow:0 0 40px rgba(195,139,255,.18)"></div>
+  <div style="display:flex;flex-direction:column;gap:4px">
+    <span id="cNombre" style="font-size:26px;font-weight:700;line-height:1.1"></span>
+    <span id="cForm" class="sub" style="font-size:17px"></span>
+  </div>
+  <p id="cDato" class="card" style="margin:0;padding:12px 16px;font-size:14px;line-height:1.45;max-width:340px"></p>
+  <div style="display:flex;gap:10px;width:100%">
+    <div class="card stat" style="flex:1;padding:12px"><span>Tiempo</span><b id="cTiempo"></b></div>
+    <div class="card stat" style="flex:1;padding:12px"><span>Movidas</span><b id="cMov"></b></div>
+    <div class="card stat" style="flex:1;padding:12px"><span>Puntos</span><b id="cPts" style="color:var(--mag)"></b></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px;width:100%;margin-top:auto">
+    <button class="btn pri" id="bSiguiente">Siguiente molécula<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg></button>
+    <button class="btn" id="bRepetir">Repetir</button>
+  </div>
+</section>
+
+<!-- PAUSA / TIEMPO / AYUDA -->
+<div class="overlay" id="oPausa"><div class="card panel">
+  <h1 style="font-size:24px">Pausa</h1>
+  <button class="btn pri" id="bContinuar">Continuar</button>
+  <button class="btn" id="bPReiniciar">Reiniciar molécula</button>
+  <button class="btn" id="bSonido">Sonido: sí</button>
+  <button class="btn" id="bPSalir">Salir a las moléculas</button>
+</div></div>
+<div class="overlay" id="oTiempo"><div class="card panel">
+  <h1 style="font-size:24px;color:var(--mag)">Se acabó el tiempo</h1>
+  <p class="sub" style="margin:0;font-size:14px;line-height:1.4">La molécula quedó sin armar. Puedes intentarlo de nuevo.</p>
+  <button class="btn pri" id="bReintentar">Intentar de nuevo</button>
+  <button class="btn" id="bTSalir">Salir a las moléculas</button>
+</div></div>
+<div class="overlay" id="oAyuda"><div class="card panel" style="text-align:left">
+  <h1 style="font-size:24px">Cómo se juega</h1>
+  <p style="margin:0;font-size:14px;line-height:1.5">Arma la molécula que aparece arriba antes de que se acabe el tiempo. Puede quedar en cualquier parte del tablero.</p>
+  <p style="margin:0;font-size:14px;line-height:1.5">Toca un átomo y deslízalo: avanza en línea recta hasta chocar con un muro u otro átomo. También puedes tocarlo y usar las flechas que aparecen.</p>
+  <p style="margin:0;font-size:14px;line-height:1.5">Cada átomo tiene que quedar donde apuntan sus enlaces, así que fíjate en las barras que salen de cada uno.</p>
+  <button class="btn pri" id="bAyudaOk">Entendido</button>
+</div></div>
+</div>
+
+<script>
+const NIVELES = [{"nombre":"Hidrógeno","formula":"H2","dato":"Es el elemento más liviano del universo.","w":7,"h":9,"muros":[[1,1,1,1,1,1,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,1,0,1,0,1],[1,0,0,0,0,0,1],[1,0,1,0,1,0,1],[1,1,1,1,1,1,1]],"atomos":[[2,3,"H",[0,0,0,1]],[1,4,"H",[0,0,1,0]]],"objetivo":[[0,0,"H",[0,0,0,1]],[1,0,"H",[0,0,1,0]]],"tw":2,"th":1,"segundos":120},{"nombre":"Cloruro de hidrógeno","formula":"HCl","dato":"Disuelto en agua forma el ácido clorhídrico.","w":7,"h":9,"muros":[[1,1,1,1,1,1,1],[1,0,0,0,0,0,1],[1,1,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,1,0,0,1],[1,0,1,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,1,1,1,1,1,1]],"atomos":[[3,1,"H",[0,0,0,1]],[3,3,"L",[0,0,1,0]]],"objetivo":[[0,0,"H",[0,0,0,1]],[1,0,"L",[0,0,1,0]]],"tw":2,"th":1,"segundos":120},{"nombre":"Agua","formula":"H2O","dato":"Cubre cerca del 71% de la superficie de la Tierra.","w":7,"h":9,"muros":[[1,1,1,1,1,1,1],[1,0,0,0,0,1,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,1,0,0,0,1,1],[1,1,1,1,1,1,1]],"atomos":[[3,5,"H",[0,0,0,1]],[3,3,"O",[0,1,1,0]],[3,7,"H",[1,0,0,0]]],"objetivo":[[0,0,"H",[0,0,0,1]],[1,0,"O",[0,1,1,0]],[1,1,"H",[1,0,0,0]]],"tw":2,"th":2,"segundos":135},{"nombre":"Oxígeno","formula":"O2","dato":"Es cerca del 21% del aire que respiramos.","w":7,"h":9,"muros":[[1,1,1,1,1,1,1],[1,0,0,0,0,0,1],[1,0,1,0,1,0,1],[1,0,0,0,0,0,1],[1,0,1,0,1,0,1],[1,0,0,0,0,0,1],[1,1,0,0,0,1,1],[1,1,0,0,0,0,1],[1,1,1,1,1,1,1]],"atomos":[[4,3,"O",[0,0,0,2]],[3,6,"O",[0,0,2,0]]],"objetivo":[[0,0,"O",[0,0,0,2]],[1,0,"O",[0,0,2,0]]],"tw":2,"th":1,"segundos":120},{"nombre":"Metano","formula":"CH4","dato":"Es el principal componente del gas natural.","w":7,"h":9,"muros":[[1,1,1,1,1,1,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,1,0,1,1],[1,1,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,1,1,1,1,1,1]],"atomos":[[2,3,"H",[0,1,0,0]],[3,7,"H",[0,0,0,1]],[2,6,"C",[1,1,1,1]],[2,5,"H",[0,0,1,0]],[4,5,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"H",[0,0,1,0]],[1,2,"H",[1,0,0,0]]],"tw":3,"th":3,"segundos":180},{"nombre":"Amoníaco","formula":"NH3","dato":"Se usa para fabricar fertilizantes.","w":7,"h":9,"muros":[[1,1,1,1,1,1,1],[1,1,0,0,0,1,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,1,0,0,0,1,1],[1,0,0,0,0,0,1],[1,0,1,0,1,1,1],[1,1,1,1,1,1,1]],"atomos":[[2,3,"H",[0,0,0,1]],[3,4,"N",[0,1,1,1]],[4,3,"H",[0,0,1,0]],[2,5,"H",[1,0,0,0]]],"objetivo":[[0,0,"H",[0,0,0,1]],[1,0,"N",[0,1,1,1]],[2,0,"H",[0,0,1,0]],[1,1,"H",[1,0,0,0]]],"tw":3,"th":2,"segundos":165},{"nombre":"Dióxido de carbono","formula":"CO2","dato":"Las plantas lo usan para hacer fotosíntesis.","w":7,"h":9,"muros":[[1,1,1,1,1,1,1],[1,0,0,0,0,0,1],[1,1,0,0,0,1,1],[1,0,0,0,0,0,1],[1,0,1,0,1,0,1],[1,1,0,0,0,1,1],[1,0,0,0,0,0,1],[1,0,0,0,0,1,1],[1,1,1,1,1,1,1]],"atomos":[[3,7,"O",[0,0,0,2]],[2,7,"C",[0,0,2,2]],[2,5,"O",[0,0,2,0]]],"objetivo":[[0,0,"O",[0,0,0,2]],[1,0,"C",[0,0,2,2]],[2,0,"O",[0,0,2,0]]],"tw":3,"th":1,"segundos":150},{"nombre":"Nitrógeno","formula":"N2","dato":"Es cerca del 78% del aire.","w":7,"h":9,"muros":[[1,1,1,1,1,1,1],[1,0,0,0,0,1,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,1,0,1],[1,0,0,1,0,0,1],[1,1,1,1,1,1,1]],"atomos":[[5,3,"N",[0,0,0,3]],[3,3,"N",[0,0,3,0]]],"objetivo":[[0,0,"N",[0,0,0,3]],[1,0,"N",[0,0,3,0]]],"tw":2,"th":1,"segundos":120},{"nombre":"Ácido cianhídrico","formula":"HCN","dato":"Es un gas muy tóxico con olor a almendras amargas.","w":7,"h":9,"muros":[[1,1,1,1,1,1,1],[1,0,0,0,0,0,1],[1,1,0,0,0,1,1],[1,0,0,0,0,0,1],[1,1,0,0,0,1,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,1,1,1,1,1,1]],"atomos":[[4,6,"H",[0,0,0,1]],[3,3,"C",[0,0,1,3]],[1,6,"N",[0,0,3,0]]],"objetivo":[[0,0,"H",[0,0,0,1]],[1,0,"C",[0,0,1,3]],[2,0,"N",[0,0,3,0]]],"tw":3,"th":1,"segundos":150},{"nombre":"Formaldehído","formula":"CH2O","dato":"Disuelto en agua se usa para conservar muestras biológicas.","w":7,"h":9,"muros":[[1,1,1,1,1,1,1],[1,1,0,0,0,1,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,1,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,1,0,1,0,1],[1,1,1,1,1,1,1]],"atomos":[[2,5,"H",[0,0,0,1]],[4,2,"C",[0,2,1,1]],[2,2,"H",[0,0,1,0]],[1,4,"O",[2,0,0,0]]],"objetivo":[[0,0,"H",[0,0,0,1]],[1,0,"C",[0,2,1,1]],[2,0,"H",[0,0,1,0]],[1,1,"O",[2,0,0,0]]],"tw":3,"th":2,"segundos":180},{"nombre":"Peróxido de hidrógeno","formula":"H2O2","dato":"Es el agua oxigenada del botiquín.","w":7,"h":9,"muros":[[1,1,1,1,1,1,1],[1,0,0,0,0,1,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,1,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,1,1,1,0,1],[1,1,1,1,1,1,1]],"atomos":[[2,4,"H",[0,0,0,1]],[2,2,"O",[0,1,1,0]],[1,4,"O",[1,0,0,1]],[4,5,"H",[0,0,1,0]]],"objetivo":[[0,0,"H",[0,0,0,1]],[1,0,"O",[0,1,1,0]],[1,1,"O",[1,0,0,1]],[2,1,"H",[0,0,1,0]]],"tw":3,"th":2,"segundos":180},{"nombre":"Acetileno","formula":"C2H2","dato":"Su llama se usa para soldar y cortar metales.","w":7,"h":9,"muros":[[1,1,1,1,1,1,1],[1,1,0,0,1,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,1,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,0,0,0,0,1],[1,0,1,0,0,0,1],[1,1,1,1,1,1,1]],"atomos":[[4,4,"H",[0,0,0,1]],[4,7,"C",[0,0,1,3]],[2,2,"C",[0,0,3,1]],[3,6,"H",[0,0,1,0]]],"objetivo":[[0,0,"H",[0,0,0,1]],[1,0,"C",[0,0,1,3]],[2,0,"C",[0,0,3,1]],[3,0,"H",[0,0,1,0]]],"tw":4,"th":1,"segundos":210},{"nombre":"Metanol","formula":"CH4O","dato":"Es el alcohol más simple; es tóxico al beberlo.","w":8,"h":10,"muros":[[1,1,1,1,1,1,1,1],[1,0,0,0,0,1,0,1],[1,0,0,0,0,0,0,1],[1,0,1,0,0,0,0,1],[1,0,0,0,0,0,1,1],[1,0,0,0,1,0,1,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1]],"atomos":[[2,5,"H",[0,1,0,0]],[4,6,"H",[0,0,0,1]],[1,6,"C",[1,1,1,1]],[5,7,"O",[0,0,1,1]],[3,7,"H",[0,0,1,0]],[2,7,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"O",[0,0,1,1]],[3,1,"H",[0,0,1,0]],[1,2,"H",[1,0,0,0]]],"tw":4,"th":3,"segundos":210},{"nombre":"Clorometano","formula":"CH3Cl","dato":"Se usa para fabricar siliconas.","w":8,"h":10,"muros":[[1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,1,0,0,0,0,1],[1,0,0,0,1,0,0,1],[1,0,0,0,0,1,0,1],[1,0,1,0,0,0,0,1],[1,0,0,0,0,0,1,1],[1,1,1,1,1,1,1,1]],"atomos":[[3,7,"H",[0,1,0,0]],[2,1,"H",[0,0,0,1]],[3,3,"C",[1,1,1,1]],[5,5,"L",[0,0,1,0]],[5,2,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"L",[0,0,1,0]],[1,2,"H",[1,0,0,0]]],"tw":3,"th":3,"segundos":210},{"nombre":"Metanotiol","formula":"CH4S","dato":"Se libera al descomponerse materia orgánica y tiene un olor muy fuerte.","w":8,"h":10,"muros":[[1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1],[1,1,0,0,0,0,1,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,1,1,0,0,1],[1,1,1,1,1,1,1,1]],"atomos":[[3,2,"H",[0,1,0,0]],[1,1,"H",[0,0,0,1]],[5,2,"C",[1,1,1,1]],[4,5,"S",[0,0,1,1]],[4,3,"H",[0,0,1,0]],[4,7,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"S",[0,0,1,1]],[3,1,"H",[0,0,1,0]],[1,2,"H",[1,0,0,0]]],"tw":4,"th":3,"segundos":225},{"nombre":"Etileno","formula":"C2H4","dato":"Las frutas lo liberan al madurar.","w":8,"h":10,"muros":[[1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,1,1,0,0,1],[1,1,0,0,0,0,1,1],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1]],"atomos":[[3,2,"H",[0,1,0,0]],[4,1,"H",[0,1,0,0]],[2,1,"C",[1,1,0,2]],[4,2,"C",[1,1,2,0]],[2,2,"H",[1,0,0,0]],[4,6,"H",[1,0,0,0]]],"objetivo":[[0,0,"H",[0,1,0,0]],[1,0,"H",[0,1,0,0]],[0,1,"C",[1,1,0,2]],[1,1,"C",[1,1,2,0]],[0,2,"H",[1,0,0,0]],[1,2,"H",[1,0,0,0]]],"tw":2,"th":3,"segundos":240},{"nombre":"Ácido fórmico","formula":"CH2O2","dato":"Es parte de la picadura de algunas hormigas.","w":8,"h":10,"muros":[[1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,1,1,0,0,1],[1,0,1,0,0,1,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1],[1,1,1,1,1,1,1,1]],"atomos":[[5,6,"O",[0,2,0,0]],[4,2,"H",[0,0,0,1]],[2,2,"C",[2,0,1,1]],[3,7,"O",[0,0,1,1]],[6,2,"H",[0,0,1,0]]],"objetivo":[[1,0,"O",[0,2,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[2,0,1,1]],[2,1,"O",[0,0,1,1]],[3,1,"H",[0,0,1,0]]],"tw":4,"th":2,"segundos":225},{"nombre":"Metilamina","formula":"CH5N","dato":"Tiene un olor fuerte parecido al del pescado.","w":8,"h":10,"muros":[[1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1],[1,0,0,1,1,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1]],"atomos":[[6,1,"H",[0,1,0,0]],[2,1,"H",[0,0,0,1]],[2,2,"C",[1,1,1,1]],[1,2,"N",[0,1,1,1]],[5,2,"H",[0,0,1,0]],[3,3,"H",[1,0,0,0]],[5,1,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"N",[0,1,1,1]],[3,1,"H",[0,0,1,0]],[1,2,"H",[1,0,0,0]],[2,2,"H",[1,0,0,0]]],"tw":4,"th":3,"segundos":255},{"nombre":"Etano","formula":"C2H6","dato":"Es el segundo componente del gas natural.","w":8,"h":10,"muros":[[1,1,1,1,1,1,1,1],[1,0,0,0,1,0,0,1],[1,0,0,0,0,0,0,1],[1,0,1,0,0,0,0,1],[1,1,1,0,0,0,0,1],[1,0,0,1,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1]],"atomos":[[3,7,"H",[0,1,0,0]],[4,4,"H",[0,1,0,0]],[2,7,"H",[0,0,0,1]],[5,7,"C",[1,1,1,1]],[6,7,"C",[1,1,1,1]],[5,3,"H",[0,0,1,0]],[4,7,"H",[1,0,0,0]],[5,5,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[2,0,"H",[0,1,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"C",[1,1,1,1]],[3,1,"H",[0,0,1,0]],[1,2,"H",[1,0,0,0]],[2,2,"H",[1,0,0,0]]],"tw":4,"th":3,"segundos":270},{"nombre":"Acetaldehído","formula":"C2H4O","dato":"El cuerpo lo produce al procesar el alcohol.","w":8,"h":10,"muros":[[1,1,1,1,1,1,1,1],[1,1,0,0,0,0,0,1],[1,0,0,1,0,0,0,1],[1,0,0,1,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,1,0,0,0,1],[1,0,0,0,0,0,0,1],[1,1,0,0,1,0,0,1],[1,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1]],"atomos":[[5,2,"H",[0,1,0,0]],[5,7,"H",[0,1,0,0]],[3,4,"H",[0,0,0,1]],[5,4,"C",[1,1,1,1]],[6,7,"C",[1,0,1,2]],[4,3,"O",[0,0,2,0]],[4,5,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[2,0,"H",[0,1,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"C",[1,0,1,2]],[3,1,"O",[0,0,2,0]],[1,2,"H",[1,0,0,0]]],"tw":4,"th":3,"segundos":270},{"nombre":"Urea","formula":"CH4N2O","dato":"Fue la primera sustancia orgánica fabricada en un laboratorio.","w":8,"h":10,"muros":[[1,1,1,1,1,1,1,1],[1,1,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,1,1,0,0,1],[1,0,1,0,0,1,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1]],"atomos":[[3,2,"O",[0,2,0,0]],[3,3,"H",[0,0,0,1]],[5,4,"N",[0,1,1,1]],[3,4,"C",[2,0,1,1]],[5,1,"N",[0,1,1,1]],[5,3,"H",[0,0,1,0]],[2,3,"H",[1,0,0,0]],[6,3,"H",[1,0,0,0]]],"objetivo":[[2,0,"O",[0,2,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"N",[0,1,1,1]],[2,1,"C",[2,0,1,1]],[3,1,"N",[0,1,1,1]],[4,1,"H",[0,0,1,0]],[1,2,"H",[1,0,0,0]],[3,2,"H",[1,0,0,0]]],"tw":5,"th":3,"segundos":285},{"nombre":"Ácido acético","formula":"C2H4O2","dato":"Le da al vinagre su sabor ácido.","w":8,"h":10,"muros":[[1,1,1,1,1,1,1,1],[1,0,1,0,0,0,0,1],[1,0,0,0,1,0,0,1],[1,0,0,0,0,1,0,1],[1,0,0,0,0,0,0,1],[1,0,1,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1]],"atomos":[[4,1,"H",[0,1,0,0]],[3,3,"O",[0,2,0,0]],[1,7,"H",[0,0,0,1]],[6,5,"C",[1,1,1,1]],[4,5,"C",[2,0,1,1]],[4,7,"O",[0,0,1,1]],[5,7,"H",[0,0,1,0]],[2,7,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[2,0,"O",[0,2,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"C",[2,0,1,1]],[3,1,"O",[0,0,1,1]],[4,1,"H",[0,0,1,0]],[1,2,"H",[1,0,0,0]]],"tw":5,"th":3,"segundos":285},{"nombre":"Etanol","formula":"C2H6O","dato":"Es el alcohol de las bebidas alcohólicas.","w":8,"h":10,"muros":[[1,1,1,1,1,1,1,1],[1,1,1,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,1,1],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1],[1,1,1,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1]],"atomos":[[2,5,"H",[0,1,0,0]],[4,1,"H",[0,1,0,0]],[2,3,"H",[0,0,0,1]],[4,3,"C",[1,1,1,1]],[4,2,"C",[1,1,1,1]],[5,3,"O",[0,0,1,1]],[5,1,"H",[0,0,1,0]],[3,5,"H",[1,0,0,0]],[4,4,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[2,0,"H",[0,1,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"C",[1,1,1,1]],[3,1,"O",[0,0,1,1]],[4,1,"H",[0,0,1,0]],[1,2,"H",[1,0,0,0]],[2,2,"H",[1,0,0,0]]],"tw":5,"th":3,"segundos":300},{"nombre":"Dimetil éter","formula":"C2H6O","dato":"Tiene la misma fórmula que el etanol, pero otra forma.","w":8,"h":10,"muros":[[1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,1,0,0,0,0,1,1],[1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,1],[1,0,1,0,0,1,0,1],[1,1,0,0,0,0,1,1],[1,1,0,0,0,0,0,1],[1,1,1,1,1,1,1,1]],"atomos":[[3,2,"H",[0,1,0,0]],[4,1,"H",[0,1,0,0]],[5,5,"H",[0,0,0,1]],[1,5,"C",[1,1,1,1]],[4,4,"O",[0,0,1,1]],[2,5,"C",[1,1,1,1]],[6,5,"H",[0,0,1,0]],[2,4,"H",[1,0,0,0]],[4,7,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[3,0,"H",[0,1,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"O",[0,0,1,1]],[3,1,"C",[1,1,1,1]],[4,1,"H",[0,0,1,0]],[1,2,"H",[1,0,0,0]],[3,2,"H",[1,0,0,0]]],"tw":5,"th":3,"segundos":300},{"nombre":"Propeno","formula":"C3H6","dato":"Es la base del plástico polipropileno.","w":9,"h":10,"muros":[[1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,0,1,0,0,0,0,1,1],[1,0,1,0,0,0,0,0,1],[1,0,1,0,0,1,0,0,1],[1,0,0,0,0,0,0,1,1],[1,1,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1]],"atomos":[[4,4,"H",[0,1,0,0]],[5,7,"H",[0,1,0,0]],[5,4,"H",[0,1,0,0]],[4,7,"H",[0,0,0,1]],[3,6,"C",[1,1,1,1]],[4,8,"C",[1,0,1,2]],[6,7,"C",[1,1,2,0]],[2,8,"H",[1,0,0,0]],[6,8,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[2,0,"H",[0,1,0,0]],[3,0,"H",[0,1,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"C",[1,0,1,2]],[3,1,"C",[1,1,2,0]],[1,2,"H",[1,0,0,0]],[3,2,"H",[1,0,0,0]]],"tw":4,"th":3,"segundos":315},{"nombre":"Glicina","formula":"C2H5NO2","dato":"Es el aminoácido más simple.","w":9,"h":10,"muros":[[1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,1,1,0,0,1,0,0,1],[1,0,0,0,0,1,0,0,1],[1,0,0,0,1,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1]],"atomos":[[3,2,"H",[0,1,0,0]],[2,1,"H",[0,1,0,0]],[6,3,"O",[0,2,0,0]],[2,2,"H",[0,0,0,1]],[2,6,"N",[1,0,1,1]],[4,3,"C",[1,1,1,1]],[5,1,"C",[2,0,1,1]],[4,2,"O",[0,0,1,1]],[7,2,"H",[0,0,1,0]],[2,5,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[2,0,"H",[0,1,0,0]],[3,0,"O",[0,2,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"N",[1,0,1,1]],[2,1,"C",[1,1,1,1]],[3,1,"C",[2,0,1,1]],[4,1,"O",[0,0,1,1]],[5,1,"H",[0,0,1,0]],[2,2,"H",[1,0,0,0]]],"tw":6,"th":3,"segundos":330},{"nombre":"Acetona","formula":"C3H6O","dato":"Es el quitaesmalte de uñas.","w":9,"h":10,"muros":[[1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,0,0,1,0,1,0,0,1],[1,0,0,0,1,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,0,1,0,0,0,1,0,1],[1,0,0,0,0,0,0,0,1],[1,1,0,0,1,0,0,1,1],[1,1,1,1,1,1,1,1,1]],"atomos":[[3,5,"H",[0,1,0,0]],[5,5,"O",[0,2,0,0]],[7,4,"H",[0,1,0,0]],[1,7,"H",[0,0,0,1]],[3,6,"C",[1,1,1,1]],[5,6,"C",[2,0,1,1]],[6,8,"C",[1,1,1,1]],[7,6,"H",[0,0,1,0]],[3,8,"H",[1,0,0,0]],[5,7,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[2,0,"O",[0,2,0,0]],[3,0,"H",[0,1,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"C",[2,0,1,1]],[3,1,"C",[1,1,1,1]],[4,1,"H",[0,0,1,0]],[1,2,"H",[1,0,0,0]],[3,2,"H",[1,0,0,0]]],"tw":5,"th":3,"segundos":330},{"nombre":"Etilamina","formula":"C2H7N","dato":"Se usa para fabricar algunos herbicidas.","w":9,"h":10,"muros":[[1,1,1,1,1,1,1,1,1],[1,1,1,0,0,1,0,1,1],[1,1,0,0,1,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,0,0,1,1,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1]],"atomos":[[1,5,"H",[0,1,0,0]],[6,2,"H",[0,1,0,0]],[2,2,"H",[0,0,0,1]],[3,4,"C",[1,1,1,1]],[5,2,"C",[1,1,1,1]],[3,5,"N",[0,1,1,1]],[6,3,"H",[0,0,1,0]],[5,4,"H",[1,0,0,0]],[4,5,"H",[1,0,0,0]],[6,7,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[2,0,"H",[0,1,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"C",[1,1,1,1]],[3,1,"N",[0,1,1,1]],[4,1,"H",[0,0,1,0]],[1,2,"H",[1,0,0,0]],[2,2,"H",[1,0,0,0]],[3,2,"H",[1,0,0,0]]],"tw":5,"th":3,"segundos":330},{"nombre":"Propano","formula":"C3H8","dato":"Es parte del gas licuado de los balones de cocina.","w":9,"h":10,"muros":[[1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,1],[1,0,1,0,0,0,1,0,1],[1,1,0,0,0,0,0,1,1],[1,0,0,0,0,0,0,0,1],[1,0,0,1,0,1,0,0,1],[1,0,0,0,1,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,1,0,0,0,0,0,1,1],[1,1,1,1,1,1,1,1,1]],"atomos":[[4,2,"H",[0,1,0,0]],[5,2,"H",[0,1,0,0]],[5,1,"H",[0,1,0,0]],[2,6,"H",[0,0,0,1]],[2,5,"C",[1,1,1,1]],[3,3,"C",[1,1,1,1]],[5,4,"C",[1,1,1,1]],[6,7,"H",[0,0,1,0]],[2,3,"H",[1,0,0,0]],[4,4,"H",[1,0,0,0]],[7,4,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[2,0,"H",[0,1,0,0]],[3,0,"H",[0,1,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"C",[1,1,1,1]],[3,1,"C",[1,1,1,1]],[4,1,"H",[0,0,1,0]],[1,2,"H",[1,0,0,0]],[2,2,"H",[1,0,0,0]],[3,2,"H",[1,0,0,0]]],"tw":5,"th":3,"segundos":360},{"nombre":"Glicerol","formula":"C3H8O3","dato":"Se usa en jabones y cremas para hidratar la piel.","w":9,"h":10,"muros":[[1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,1],[1,1,0,0,0,0,0,1,1],[1,1,0,0,0,0,0,1,1],[1,0,0,0,0,0,0,0,1],[1,1,0,1,0,1,0,1,1],[1,0,0,0,1,0,0,0,1],[1,0,0,0,0,0,0,0,1],[1,1,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1]],"atomos":[[2,3,"H",[0,1,0,0]],[3,1,"H",[0,1,0,0]],[7,1,"H",[0,1,0,0]],[2,7,"H",[0,0,0,1]],[3,2,"C",[1,1,1,1]],[4,2,"C",[1,1,1,1]],[5,1,"C",[1,1,1,1]],[5,2,"H",[0,0,1,0]],[3,3,"O",[1,1,0,0]],[4,3,"O",[1,1,0,0]],[6,4,"O",[1,1,0,0]],[3,4,"H",[1,0,0,0]],[4,4,"H",[1,0,0,0]],[5,3,"H",[1,0,0,0]]],"objetivo":[[1,0,"H",[0,1,0,0]],[2,0,"H",[0,1,0,0]],[3,0,"H",[0,1,0,0]],[0,1,"H",[0,0,0,1]],[1,1,"C",[1,1,1,1]],[2,1,"C",[1,1,1,1]],[3,1,"C",[1,1,1,1]],[4,1,"H",[0,0,1,0]],[1,2,"O",[1,1,0,0]],[2,2,"O",[1,1,0,0]],[3,2,"O",[1,1,0,0]],[1,3,"H",[1,0,0,0]],[2,3,"H",[1,0,0,0]],[3,3,"H",[1,0,0,0]]],"tw":5,"th":4,"segundos":390}];
+const EL = {H:["H","Hidrógeno","#8FE9FF","hidrógenos"],C:["C","Carbono","#C38BFF","carbonos"],O:["O","Oxígeno","#FF5C7A","oxígenos"],
+  N:["N","Nitrógeno","#5C9DFF","nitrógenos"],L:["Cl","Cloro","#7CFF8A","cloros"],S:["S","Azufre","#FFD60A","azufres"]};
+const $ = id => document.getElementById(id);
+const store = (() => { try { return JSON.parse(localStorage.getItem("enlace.v1")) || {}; } catch (e) { return {}; } })();
+store.abiertas = store.abiertas || 1; store.mejor = store.mejor || {}; if (store.sonido === undefined) store.sonido = true;
+const save = () => { try { localStorage.setItem("enlace.v1", JSON.stringify(store)); } catch (e) {} };
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+
+/* ---------- sonido ---------- */
+let ac = null;
+function beep(f, d, type = "sine", vol = .06, slide = 0) {
+  if (!store.sonido) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.linearRampToValueAtTime(f + slide, t + d);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+  } catch (e) {}
+}
+
+/* ---------- utilidades ---------- */
+const fmtForm = f => f.replace(/(\d+)/g, "<sub>$1</sub>");
+const fmtTime = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+const fmtPts = n => n.toLocaleString("es-CL");
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); }
+function composicion(L) {
+  const c = {}; L.objetivo.forEach(a => c[a[2]] = (c[a[2]] || 0) + 1);
+  const ord = ["C","H","O","N","L","S"];
+  return Object.keys(c).sort((a, b) => ord.indexOf(a) - ord.indexOf(b)).map(e => c[e] + " " + (c[e] === 1 ? EL[e][1].toLowerCase() : EL[e][3])).join(", ");
+}
+
+/* dibuja un atomo: celda de tamaño cell, enlaces [arriba, abajo, izq, der] */
+function atomEl(e, b, cell, gap, names) {
+  const [sym, nom, col] = EL[e];
+  const d = Math.round(cell * .72), off = (cell - d) / 2;
+  const el = document.createElement("div");
+  el.className = "atom"; el.style.width = el.style.height = cell + "px";
+  const th = Math.max(3, Math.round(cell * .08)), sp = th + 2, stub = off + gap / 2 + 1;
+  [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([dx, dy], i) => {
+    const n = b[i];
+    for (let k = 0; k < n; k++) {
+      const s = document.createElement("div"); s.className = "bond";
+      const o = (k - (n - 1) / 2) * sp;
+      if (dx === 0) Object.assign(s.style, { width: th + "px", height: stub + "px", left: (cell / 2 - th / 2 + o) + "px", [dy < 0 ? "top" : "bottom"]: (-gap / 2 - 1) + "px" });
+      else Object.assign(s.style, { height: th + "px", width: stub + "px", top: (cell / 2 - th / 2 + o) + "px", [dx < 0 ? "left" : "right"]: (-gap / 2 - 1) + "px" });
+      s.style.background = col; s.style.boxShadow = "0 0 6px " + col;
+      el.appendChild(s);
+    }
+  });
+  const ball = document.createElement("div"); ball.className = "ball";
+  Object.assign(ball.style, { width: d + "px", height: d + "px", left: off + "px", top: off + "px", borderColor: col, boxShadow: "0 0 12px " + col });
+  const showName = names && d >= 30;
+  ball.innerHTML = `<span style="font-size:${Math.round(d * (showName ? .4 : .48))}px;font-weight:700;color:${col}">${sym}</span>` +
+    (showName ? `<span style="font-size:${Math.max(6.5, d * .19).toFixed(1)}px;margin-top:2px;opacity:.88;letter-spacing:-.01em">${nom}</span>` : "");
+  el.appendChild(ball);
+  return el;
+}
+function moleculeEl(L, cell, gap, names) {
+  const w = L.tw * cell + (L.tw - 1) * gap, h = L.th * cell + (L.th - 1) * gap;
+  const box = document.createElement("div");
+  box.style.cssText = `position:relative;width:${w}px;height:${h}px`;
+  box.setAttribute("role", "img"); box.setAttribute("aria-label", L.nombre + ": " + composicion(L));
+  L.objetivo.forEach(([x, y, e, b]) => { const a = atomEl(e, b, cell, gap, names); a.style.transform = `translate(${x * (cell + gap)}px,${y * (cell + gap)}px)`; box.appendChild(a); });
+  return box;
+}
+
+/* ---------- estado de juego ---------- */
+let G = null, timer = null;
+function startLevel(i) {
+  const L = NIVELES[i];
+  G = { i, L, atoms: L.atomos.map((a, k) => ({ id: k, x: a[0], y: a[1], e: a[2], b: a[3] })), sel: null, moves: 0, undo: [],
+        left: L.segundos, busy: false, done: false, paused: false };
+  $("jNum").textContent = `MOLÉCULA ${i + 1} DE ${NIVELES.length}`;
+  $("jNombre").textContent = L.nombre;
+  $("jFormula").innerHTML = fmtForm(L.formula);
+  const m = $("jMeta"); m.innerHTML = "";
+  const mc = Math.min(24, Math.floor(110 / Math.max(L.tw, L.th + .5)));
+  m.appendChild(moleculeEl(L, mc, 2, false));
+  const cnt = {}; L.objetivo.forEach(a => cnt[a[2]] = (cnt[a[2]] || 0) + 1);
+  const ord = ["C","H","O","N","L","S"];
+  $("jLeyenda").innerHTML = Object.keys(cnt).sort((a, b) => ord.indexOf(a) - ord.indexOf(b)).map(e => `<span><b style="color:${EL[e][2]}">${EL[e][0]}</b> ${EL[e][1]} ×${cnt[e]}</span>`).join("");
+  show("juego");
+  requestAnimationFrame(buildBoard);
+  updateHud();
+  clearInterval(timer);
+  G.t0 = Date.now(); G.base = G.left;
+  timer = setInterval(tick, 250);
+  if (!store.vioAyuda) { store.vioAyuda = true; save(); openOverlay("oAyuda"); }
+}
+function tick() {
+  if (!G || G.done || G.paused) return;
+  const left = Math.max(0, G.base - Math.floor((Date.now() - G.t0) / 1000));
+  if (left !== G.left) {
+    G.left = left; updateHud();
+    if (left <= 10 && left > 0) beep(880, .05, "square", .03);
+    if (left === 0) { G.done = true; beep(160, .6, "sawtooth", .05, -60); openOverlay("oTiempo"); }
+  }
+}
+function pause(on) {
+  if (!G) return;
+  if (on && !G.paused) { G.paused = true; G.base = G.left; }
+  else if (!on && G.paused) { G.paused = false; G.t0 = Date.now(); }
+}
+function updateHud() {
+  $("jTiempo").textContent = fmtTime(G.left);
+  $("jTiempo").style.color = G.left <= 30 ? "var(--mag)" : "var(--cyan)";
+  $("jMov").textContent = G.moves;
+  $("jPts").textContent = fmtPts(totalPts());
+}
+const totalPts = () => Object.values(store.mejor).reduce((a, b) => a + b, 0);
+
+/* ---------- tablero ---------- */
+let geo = null;
+function buildBoard() {
+  if (!G) return;
+  const L = G.L, wrap = $("boardwrap"), bd = $("board");
+  const gap = 3, pad = 10;
+  const aw = wrap.clientWidth - 2 * pad - 2, ah = wrap.clientHeight - 2 * pad - 2;
+  const cell = Math.max(26, Math.min(58, Math.floor(Math.min((aw - (L.w - 1) * gap) / L.w, (ah - (L.h - 1) * gap) / L.h))));
+  geo = { cell, gap, pad, step: cell + gap };
+  bd.innerHTML = "";
+  bd.style.width = (L.w * cell + (L.w - 1) * gap + 2 * pad + 2) + "px";
+  bd.style.height = (L.h * cell + (L.h - 1) * gap + 2 * pad + 2) + "px";
+  const occ = new Set(G.atoms.map(a => a.x + "," + a.y));
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
+    const c = document.createElement("div");
+    c.className = "cell " + (L.muros[y][x] ? "wall" : "floor");
+    Object.assign(c.style, { width: cell + "px", height: cell + "px", left: (pad + x * geo.step) + "px", top: (pad + y * geo.step) + "px" });
+    bd.appendChild(c);
+  }
+  G.atoms.forEach(a => {
+    a.el = atomEl(a.e, a.b, cell, gap, true);
+    a.el.style.left = pad + "px"; a.el.style.top = pad + "px";
+    a.el.dataset.id = a.id;
+    place(a, 0);
+    bd.appendChild(a.el);
+  });
+  G.arrows = ["U", "D", "L", "R"].map(dir => {
+    const b = document.createElement("button");
+    b.className = "arrow"; b.dataset.dir = dir;
+    b.setAttribute("aria-label", { U: "Deslizar hacia arriba", D: "Deslizar hacia abajo", L: "Deslizar a la izquierda", R: "Deslizar a la derecha" }[dir]);
+    const rot = { U: 0, D: 180, L: 270, R: 90 }[dir];
+    b.innerHTML = `<svg width="${Math.round(cell * .5)}" height="${Math.round(cell * .5)}" viewBox="0 0 24 24" style="transform:rotate(${rot}deg)" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>`;
+    Object.assign(b.style, { width: cell + "px", height: cell + "px", display: "none" });
+    b.addEventListener("click", ev => { ev.stopPropagation(); if (G.sel !== null) slide(G.atoms[G.sel], dir); });
+    bd.appendChild(b);
+    return b;
+  });
+  refreshSel();
+}
+function place(a, ms) {
+  a.el.style.transitionDuration = (reduce.matches ? 0 : ms) + "ms";
+  a.el.style.transform = `translate(${a.x * geo.step}px,${a.y * geo.step}px)`;
+}
+const DV = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
+function blocked(x, y) {
+  if (y < 0 || x < 0 || y >= G.L.h || x >= G.L.w || G.L.muros[y][x]) return true;
+  return G.atoms.some(a => a.x === x && a.y === y);
+}
+function canMove(a, dir) { const [dx, dy] = DV[dir]; return !blocked(a.x + dx, a.y + dy); }
+function refreshSel() {
+  G.atoms.forEach(a => a.el.classList.toggle("sel", a.id === G.sel));
+  G.arrows.forEach(b => {
+    const a = G.sel !== null ? G.atoms[G.sel] : null;
+    if (!a || G.busy || !canMove(a, b.dataset.dir)) { b.style.display = "none"; return; }
+    const [dx, dy] = DV[b.dataset.dir];
+    b.style.display = "flex";
+    b.style.left = (geo.pad + (a.x + dx) * geo.step) + "px";
+    b.style.top = (geo.pad + (a.y + dy) * geo.step) + "px";
+  });
+}
+function select(id) { G.sel = (G.sel === id ? null : id); if (G.sel !== null) beep(520, .06, "triangle", .05); refreshSel(); }
+function slide(a, dir, record = true) {
+  if (G.busy || G.done || G.paused) return;
+  const [dx, dy] = DV[dir];
+  let x = a.x, y = a.y, n = 0;
+  while (!blocked(x + dx, y + dy)) { x += dx; y += dy; n++; }
+  G.sel = a.id;
+  if (!n) { a.el.classList.remove("shake"); void a.el.offsetWidth; a.el.classList.add("shake"); beep(120, .12, "square", .04); refreshSel(); return; }
+  if (record) { G.undo.push([a.id, a.x, a.y]); G.moves++; }
+  a.x = x; a.y = y; G.busy = true; refreshSel();
+  const ms = Math.min(420, 60 + n * 55);
+  place(a, ms);
+  beep(300 + n * 40, ms / 1000, "sine", .05, 200);
+  setTimeout(() => { G.busy = false; beep(180, .08, "triangle", .06); updateHud(); refreshSel(); check(); }, reduce.matches ? 0 : ms);
+}
+function undo() {
+  if (!G || G.busy || G.done || !G.undo.length) { beep(120, .1, "square", .03); return; }
+  const [id, x, y] = G.undo.pop(); const a = G.atoms[id];
+  a.x = x; a.y = y; G.moves = Math.max(0, G.moves - 1); G.sel = id;
+  place(a, 160); updateHud(); refreshSel(); beep(400, .1, "sine", .04, -150);
+}
+function check() {
+  const L = G.L, xs = G.atoms.map(a => a.x), ys = G.atoms.map(a => a.y);
+  const mx = Math.min(...xs), my = Math.min(...ys);
+  if (Math.max(...xs) - mx + 1 !== L.tw || Math.max(...ys) - my + 1 !== L.th) return;
+  for (const [x, y, e, b] of L.objetivo) {
+    const a = G.atoms.find(t => t.x === mx + x && t.y === my + y);
+    if (!a || a.e !== e || a.b.join() !== b.join()) return;
+  }
+  win();
+}
+function win() {
+  G.done = true; G.sel = null; refreshSel();
+  const pts = G.left * 10 + (G.i + 1) * 100;
+  const prev = store.mejor[G.i] || 0;
+  if (pts > prev) store.mejor[G.i] = pts;
+  store.abiertas = Math.max(store.abiertas, Math.min(NIVELES.length, G.i + 2));
+  save();
+  [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => beep(f, .18, "triangle", .06), k * 110));
+  setTimeout(() => {
+    const L = G.L;
+    $("cNum").textContent = `MOLÉCULA ${G.i + 1} DE ${NIVELES.length}`;
+    const m = $("cMol"); m.innerHTML = "";
+    const avail = Math.min(window.innerWidth, 520) - 32 - 36;
+    const cell = Math.max(30, Math.min(64, Math.floor((avail - (L.tw - 1) * 4) / L.tw), Math.floor((window.innerHeight * .24) / L.th)));
+    m.appendChild(moleculeEl(L, cell, 4, true));
+    $("cNombre").textContent = L.nombre;
+    $("cForm").innerHTML = fmtForm(L.formula) + " · " + composicion(L);
+    $("cDato").textContent = L.dato;
+    $("cTiempo").textContent = fmtTime(L.segundos - G.left);
+    $("cMov").textContent = G.moves;
+    $("cPts").textContent = "+" + fmtPts(pts);
+    $("bSiguiente").style.display = G.i + 1 < NIVELES.length ? "flex" : "none";
+    show("completa");
+  }, 650);
+}
+
+/* ---------- gestos ---------- */
+let drag = null;
+$("board").addEventListener("pointerdown", ev => {
+  if (!G || G.done || G.paused) return;
+  if (ev.target.closest(".arrow")) return;
+  const at = ev.target.closest(".atom");
+  drag = { id: at ? +at.dataset.id : null, x: ev.clientX, y: ev.clientY, used: false };
+  $("board").setPointerCapture(ev.pointerId);
+});
+$("board").addEventListener("pointermove", ev => {
+  if (!drag || drag.used) return;
+  const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+  if (Math.hypot(dx, dy) < 18) return;
+  const id = drag.id !== null ? drag.id : G.sel;
+  drag.used = true;
+  if (id === null) return;
+  const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U");
+  slide(G.atoms[id], dir);
+});
+$("board").addEventListener("pointerup", () => {
+  if (drag && !drag.used) { if (drag.id !== null) select(drag.id); else if (G.sel !== null) { G.sel = null; refreshSel(); } }
+  drag = null;
+});
+document.addEventListener("keydown", ev => {
+  if (!G || !$("juego").classList.contains("on")) return;
+  const k = { ArrowUp: "U", ArrowDown: "D", ArrowLeft: "L", ArrowRight: "R" }[ev.key];
+  if (k && G.sel !== null) { ev.preventDefault(); slide(G.atoms[G.sel], k); }
+  if (ev.key === "Tab" && G.atoms.length) { ev.preventDefault(); select(((G.sel === null ? -1 : G.sel) + 1) % G.atoms.length); }
+  if (ev.key.toLowerCase() === "z") undo();
+});
+window.addEventListener("resize", () => { if (G && $("juego").classList.contains("on")) buildBoard(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && G && !G.done && $("juego").classList.contains("on")) { pause(true); openOverlay("oPausa"); } });
+
+/* ---------- pantallas ---------- */
+function openOverlay(id) { $(id).classList.add("on"); }
+function closeOverlays() { document.querySelectorAll(".overlay").forEach(o => o.classList.remove("on")); }
+function renderNiveles() {
+  const g = $("grid30"); g.innerHTML = "";
+  const done = Object.keys(store.mejor).length;
+  $("progTxt").textContent = `${done} de ${NIVELES.length} completadas`;
+  $("ptsTxt").textContent = "Puntos " + fmtPts(totalPts());
+  $("progBar").style.width = (100 * done / NIVELES.length) + "%";
+  $("bDesbloquear").style.display = store.abiertas >= NIVELES.length ? "none" : "flex";
+  NIVELES.forEach((L, i) => {
+    const st = store.mejor[i] !== undefined ? "done" : i < store.abiertas ? "now" : "lock";
+    const b = document.createElement("button");
+    b.className = "lv " + st;
+    const icon = st === "done" ? '<path d="M5 12l5 5 9-10"/>' : st === "now" ? '<path d="M8 5l11 7-11 7z"/>' : '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>';
+    const col = st === "done" ? "var(--cyan)" : st === "now" ? "var(--mag)" : "var(--sub)";
+    b.setAttribute("aria-label", `Molécula ${i + 1}, ${L.nombre}` + (st === "done" ? ", completada" : st === "lock" ? ", bloqueada" : ""));
+    b.innerHTML = `<div style="display:flex;justify-content:space-between;width:100%;font-size:11px;color:var(--sub)"><span>${String(i + 1).padStart(2, "0")}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg></div><span class="f">${fmtForm(L.formula)}</span><span class="n">${L.nombre}</span>`;
+    b.addEventListener("click", () => { if (st === "lock") { beep(120, .1, "square", .03); return; } startLevel(i); });
+    g.appendChild(b);
+  });
+}
+function goNiveles() { clearInterval(timer); G = null; closeOverlays(); renderNiveles(); show("niveles"); }
+function resumen() {
+  const done = Object.keys(store.mejor).length;
+  $("resumenInicio").textContent = done ? `${done} de ${NIVELES.length} moléculas · ${fmtPts(totalPts())} puntos` : `${NIVELES.length} moléculas para armar`;
+}
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => { resumen(); show(b.dataset.go); }));
+$("bJugar").onclick = () => { const next = NIVELES.findIndex((L, i) => store.mejor[i] === undefined && i < store.abiertas); startLevel(next >= 0 ? next : 0); };
+$("bMoleculas").onclick = goNiveles;
+$("bComo").onclick = () => openOverlay("oAyuda");
+$("bAyudaOk").onclick = () => { $("oAyuda").classList.remove("on"); };
+$("bDesbloquear").onclick = () => { store.abiertas = NIVELES.length; save(); renderNiveles(); };
+$("bSalir").onclick = goNiveles;
+$("bPausa").onclick = () => { pause(true); openOverlay("oPausa"); };
+$("bContinuar").onclick = () => { closeOverlays(); pause(false); };
+$("bPReiniciar").onclick = () => { closeOverlays(); startLevel(G.i); };
+$("bPSalir").onclick = goNiveles;
+$("bSonido").onclick = () => { store.sonido = !store.sonido; save(); $("bSonido").textContent = "Sonido: " + (store.sonido ? "sí" : "no"); };
+$("bSonido").textContent = "Sonido: " + (store.sonido ? "sí" : "no");
+$("bReintentar").onclick = () => { closeOverlays(); startLevel(G.i); };
+$("bTSalir").onclick = goNiveles;
+$("bDeshacer").onclick = undo;
+$("bReiniciar").onclick = () => { if (G) startLevel(G.i); };
+$("bSiguiente").onclick = () => startLevel(Math.min(NIVELES.length - 1, G.i + 1));
+$("bRepetir").onclick = () => startLevel(G.i);
+
+/* logo: metano neon */
+(() => {
+  const L = NIVELES[4];
+  $("logo").appendChild(moleculeEl(L, 52, 4, false));
+})();
+resumen();
+if ("serviceWorker" in navigator && location.protocol === "https:" && window.top === window.self) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
