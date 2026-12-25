@@ -59,6 +59,13 @@ svg{flex:none}
 .lv.lock{opacity:.5}
 .lv .f{font-size:19px;font-weight:700;line-height:1}
 .lv .n{font-size:10.5px;line-height:1.2;color:var(--sub)}
+.seg{display:flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--boardline);border-radius:14px;width:100%}
+.seg button{flex:1;height:42px;border:none;border-radius:10px;background:transparent;color:var(--sub);font-weight:600;font-size:15px}
+.seg button[aria-checked=true]{color:#04121A}
+.seg button[data-d=facil][aria-checked=true]{background:var(--cyan)}
+.seg button[data-d=normal][aria-checked=true]{background:#C38BFF}
+.seg button[data-d=dificil][aria-checked=true]{background:var(--mag);color:#fff}
+.btn:disabled{opacity:.35}
 .neon{color:var(--cyan);text-shadow:0 0 18px rgba(61,245,255,.6)}
 @media (prefers-reduced-motion: reduce){.atom{transition:none!important}.atom.shake{animation:none}}
 </style>
@@ -67,11 +74,20 @@ svg{flex:none}
 <div class="app">
 
 <!-- INICIO -->
-<section class="screen on" id="inicio" style="align-items:center;justify-content:center;text-align:center;gap:22px">
+<section class="screen on" id="inicio" style="align-items:center;justify-content:safe center;text-align:center;gap:18px;overflow-y:auto">
   <div id="logo" aria-hidden="true"></div>
   <div style="display:flex;flex-direction:column;gap:8px">
     <h1 class="neon" style="font-size:44px;letter-spacing:.18em">ENLACE</h1>
     <span class="sub" style="font-size:15px">Desliza átomos y arma moléculas reales</span>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px;width:100%;max-width:300px">
+    <span class="sub" style="font-size:13px">Dificultad</span>
+    <div class="seg" role="radiogroup" aria-label="Dificultad" id="segDif">
+      <button role="radio" data-d="facil">Fácil</button>
+      <button role="radio" data-d="normal">Normal</button>
+      <button role="radio" data-d="dificil">Difícil</button>
+    </div>
+    <span class="sub" id="difDesc" style="font-size:13px;line-height:1.4;min-height:36px"></span>
   </div>
   <div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px">
     <button class="btn pri" id="bJugar">Jugar</button>
@@ -179,7 +195,14 @@ const EL = {H:["H","Hidrógeno","#8FE9FF","hidrógenos"],C:["C","Carbono","#C38B
   N:["N","Nitrógeno","#5C9DFF","nitrógenos"],L:["Cl","Cloro","#7CFF8A","cloros"],S:["S","Azufre","#FFD60A","azufres"]};
 const $ = id => document.getElementById(id);
 const store = (() => { try { return JSON.parse(localStorage.getItem("enlace.v1")) || {}; } catch (e) { return {}; } })();
+const DIF = {
+  facil: { nombre: "Fácil", t: 1.5, undo: true, flechas: true, mult: 0.75, desc: "50% más de tiempo, con flechas y deshacer. Puntos ×0,75." },
+  normal: { nombre: "Normal", t: 1, undo: true, flechas: true, mult: 1, desc: "Tiempo justo, con flechas y deshacer." },
+  dificil: { nombre: "Difícil", t: 0.6, undo: false, flechas: false, mult: 1.5, desc: "40% menos de tiempo, sin deshacer ni flechas: solo deslizar. Puntos ×1,5." }
+};
 store.abiertas = store.abiertas || 1; store.mejor = store.mejor || {}; if (store.sonido === undefined) store.sonido = true;
+if (!DIF[store.dif]) store.dif = "normal";
+const dif = () => DIF[store.dif];
 const save = () => { try { localStorage.setItem("enlace.v1", JSON.stringify(store)); } catch (e) {} };
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -247,8 +270,10 @@ let G = null, timer = null;
 function startLevel(i) {
   const L = NIVELES[i];
   G = { i, L, atoms: L.atomos.map((a, k) => ({ id: k, x: a[0], y: a[1], e: a[2], b: a[3] })), sel: null, moves: 0, undo: [],
-        left: L.segundos, busy: false, done: false, paused: false };
-  $("jNum").textContent = `MOLÉCULA ${i + 1} DE ${NIVELES.length}`;
+        left: Math.max(30, Math.round(L.segundos * dif().t / 5) * 5), busy: false, done: false, paused: false };
+  G.total = G.left;
+  $("jNum").textContent = `MOLÉCULA ${i + 1} DE ${NIVELES.length} · ${dif().nombre.toUpperCase()}`;
+  $("bDeshacer").disabled = !dif().undo;
   $("jNombre").textContent = L.nombre;
   $("jFormula").innerHTML = fmtForm(L.formula);
   const m = $("jMeta"); m.innerHTML = "";
@@ -268,7 +293,7 @@ function startLevel(i) {
 function tick() {
   if (!G || G.done || G.paused) return;
   const left = Math.max(0, G.base - Math.floor((Date.now() - G.t0) / 1000));
-  if (left !== G.left) {
+  if (left !== G.left && G.base !== undefined) {
     G.left = left; updateHud();
     if (left <= 10 && left > 0) beep(880, .05, "square", .03);
     if (left === 0) { G.done = true; beep(160, .6, "sawtooth", .05, -60); openOverlay("oTiempo"); }
@@ -340,7 +365,7 @@ function refreshSel() {
   G.atoms.forEach(a => a.el.classList.toggle("sel", a.id === G.sel));
   G.arrows.forEach(b => {
     const a = G.sel !== null ? G.atoms[G.sel] : null;
-    if (!a || G.busy || !canMove(a, b.dataset.dir)) { b.style.display = "none"; return; }
+    if (!a || G.busy || !dif().flechas || !canMove(a, b.dataset.dir)) { b.style.display = "none"; return; }
     const [dx, dy] = DV[b.dataset.dir];
     b.style.display = "flex";
     b.style.left = (geo.pad + (a.x + dx) * geo.step) + "px";
@@ -363,7 +388,7 @@ function slide(a, dir, record = true) {
   setTimeout(() => { G.busy = false; beep(180, .08, "triangle", .06); updateHud(); refreshSel(); check(); }, reduce.matches ? 0 : ms);
 }
 function undo() {
-  if (!G || G.busy || G.done || !G.undo.length) { beep(120, .1, "square", .03); return; }
+  if (!G || G.busy || G.done || !dif().undo || !G.undo.length) { beep(120, .1, "square", .03); return; }
   const [id, x, y] = G.undo.pop(); const a = G.atoms[id];
   a.x = x; a.y = y; G.moves = Math.max(0, G.moves - 1); G.sel = id;
   place(a, 160); updateHud(); refreshSel(); beep(400, .1, "sine", .04, -150);
@@ -380,7 +405,7 @@ function check() {
 }
 function win() {
   G.done = true; G.sel = null; refreshSel();
-  const pts = G.left * 10 + (G.i + 1) * 100;
+  const pts = Math.round((G.left * 10 + (G.i + 1) * 100) * dif().mult);
   const prev = store.mejor[G.i] || 0;
   if (pts > prev) store.mejor[G.i] = pts;
   store.abiertas = Math.max(store.abiertas, Math.min(NIVELES.length, G.i + 2));
@@ -388,7 +413,7 @@ function win() {
   [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => beep(f, .18, "triangle", .06), k * 110));
   setTimeout(() => {
     const L = G.L;
-    $("cNum").textContent = `MOLÉCULA ${G.i + 1} DE ${NIVELES.length}`;
+    $("cNum").textContent = `MOLÉCULA ${G.i + 1} DE ${NIVELES.length} · ${dif().nombre.toUpperCase()}`;
     const m = $("cMol"); m.innerHTML = "";
     const avail = Math.min(window.innerWidth, 520) - 32 - 36;
     const cell = Math.max(30, Math.min(64, Math.floor((avail - (L.tw - 1) * 4) / L.tw), Math.floor((window.innerHeight * .24) / L.th)));
@@ -396,7 +421,7 @@ function win() {
     $("cNombre").textContent = L.nombre;
     $("cForm").innerHTML = fmtForm(L.formula) + " · " + composicion(L);
     $("cDato").textContent = L.dato;
-    $("cTiempo").textContent = fmtTime(L.segundos - G.left);
+    $("cTiempo").textContent = fmtTime(G.total - G.left);
     $("cMov").textContent = G.moves;
     $("cPts").textContent = "+" + fmtPts(pts);
     $("bSiguiente").style.display = G.i + 1 < NIVELES.length ? "flex" : "none";
@@ -487,8 +512,14 @@ $("bRepetir").onclick = () => startLevel(G.i);
 /* logo: metano neon */
 (() => {
   const L = NIVELES[4];
-  $("logo").appendChild(moleculeEl(L, 52, 4, false));
+  $("logo").appendChild(moleculeEl(L, innerHeight < 720 ? 38 : 48, 4, false));
 })();
+function pintarDif() {
+  document.querySelectorAll("#segDif button").forEach(b => b.setAttribute("aria-checked", b.dataset.d === store.dif ? "true" : "false"));
+  $("difDesc").textContent = dif().desc;
+}
+document.querySelectorAll("#segDif button").forEach(b => b.addEventListener("click", () => { store.dif = b.dataset.d; save(); pintarDif(); beep(520, .06, "triangle", .05); }));
+pintarDif();
 resumen();
 if ("serviceWorker" in navigator && location.protocol === "https:" && window.top === window.self) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
